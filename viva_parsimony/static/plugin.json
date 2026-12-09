@@ -1,0 +1,19 @@
+{
+  "css": [
+    "panel.css"
+  ],
+  "js": [
+    "panel.js"
+  ],
+  "panels": [
+    {
+      "id": "parsimony-3d",
+      "title": "3D Cells",
+      "icon": "cell",
+      "group": "Parsimony",
+      "side": "left",
+      "mode": "page",
+      "entry": "Parsimony3DPanel"
+    }
+  ]
+}
