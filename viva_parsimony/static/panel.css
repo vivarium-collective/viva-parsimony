@@ -1,0 +1,56 @@
+/* panel.css — the parsimony-3d gallery page.
+ *
+ * A full-area, two-pane page: a scrollable pack rail on the left, a large
+ * viewer stage on the right. The stage fills all remaining height/width so a
+ * selected scene is roomy — never boxed to a fixed small embed. Dark palette to
+ * match the workbench shell. Scoped under .p3d-host so nothing leaks. */
+
+.p3d-host { position: absolute; inset: 0; display: flex; color: #c7cdd6; }
+.p3d-host .p3d-loading,
+.p3d-host .p3d-empty {
+  margin: auto; max-width: 42rem; padding: 2rem; text-align: center; color: #8b93a1;
+}
+.p3d-host .p3d-empty h2 { color: #c7cdd6; font-size: 1.15rem; margin: 0 0 .5rem; }
+.p3d-host .p3d-empty code { color: #9ecbff; font-size: .85em; }
+
+.p3d-root { display: flex; width: 100%; height: 100%; min-height: 0; }
+
+/* left rail: the list of every workspace pack */
+.p3d-rail {
+  flex: 0 0 15rem; display: flex; flex-direction: column; min-height: 0;
+  border-right: 1px solid #2a313c; background: #12161c;
+}
+.p3d-rail-head {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .75rem 1rem; font-weight: 600; color: #e6eaf0;
+  border-bottom: 1px solid #2a313c;
+}
+.p3d-badge {
+  margin-left: auto; font-size: .75rem; font-weight: 600; color: #0e1116;
+  background: #6ea8fe; border-radius: 999px; padding: 0 .5rem; line-height: 1.4rem;
+}
+.p3d-list { list-style: none; margin: 0; padding: .25rem; overflow-y: auto; flex: 1 1 auto; }
+.p3d-item {
+  display: flex; flex-direction: column; gap: .15rem;
+  padding: .5rem .65rem; border-radius: 6px; cursor: pointer; user-select: none;
+}
+.p3d-item:hover { background: #1b212b; }
+.p3d-item:focus-visible { outline: 2px solid #6ea8fe; outline-offset: -2px; }
+.p3d-item.active { background: #243040; }
+.p3d-name { color: #e6eaf0; font-size: .9rem; font-weight: 500; }
+.p3d-sub { color: #8b93a1; font-size: .76rem; }
+
+/* right stage: the roomy viewer surface */
+.p3d-stage { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.p3d-stage-head {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .6rem 1rem; border-bottom: 1px solid #2a313c; background: #12161c;
+}
+.p3d-stage-title { color: #e6eaf0; font-size: .95rem; }
+.p3d-open {
+  margin-left: auto; font-size: .8rem; color: #9ecbff; text-decoration: none;
+  border: 1px solid #2a313c; border-radius: 6px; padding: .2rem .55rem;
+}
+.p3d-open:hover { background: #1b212b; }
+.p3d-frame-wrap { flex: 1 1 auto; min-height: 0; background: #0e1116; }
+.p3d-frame { width: 100%; height: 100%; border: 0; display: block; background: #0e1116; }

@@ -15,6 +15,16 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+# The parsimony-3d workbench plugin. The host `vivarium-workbench` is present at
+# runtime (it loads the entry-point), so it is NOT a hard core dependency — only
+# fastapi, which the plugin's router needs, is declared here.
+workbench = ["fastapi"]
+
+[project.entry-points."vivarium_workbench.plugins"]
+# Canonical, non-shim path: the module lives at viva_parsimony/workbench_plugin.py
+# (pbg_parsimony is a deprecation shim). The viva-superpowers catalog entry is
+# set to match.
+parsimony-3d = "viva_parsimony.workbench_plugin:ParsimonyViewerPlugin"
 
 [project.urls]
 Homepage = "https://github.com/vivarium-collective/viva-parsimony"
@@ -24,7 +34,7 @@ Issues = "https://github.com/vivarium-collective/viva-parsimony/issues"
 packages = ["viva_parsimony", "viva_parsimony.composites", "pbg_parsimony"]  # viva_parsimony real; pbg_parsimony = back-compat import shim
 
 [tool.setuptools.package-data]
-viva_parsimony = ["viewer/*", "composites/*.yaml"]
+viva_parsimony = ["viewer/*", "composites/*.yaml", "static/*"]
 
 [project.scripts]
 viva-parsimony-demo = "viva_parsimony.demo:main"

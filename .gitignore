@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 out/
 build/
+.venv/
 *.pyc
 .DS_Store
 uv.lock
