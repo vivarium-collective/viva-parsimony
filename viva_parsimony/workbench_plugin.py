@@ -115,6 +115,13 @@ def scan_packs(ws_root) -> List[dict]:
     return out
 
 
+def packs_payload(ws_root) -> dict:
+    """The ``GET /packs`` response, as a pure function (no fastapi) so the workbench
+    publisher can bake it into an offline bundle via ``reg.snapshot``."""
+    found = scan_packs(ws_root)
+    return {"packs": found, "viewer_package": VIEWER_PACKAGE, "count": len(found)}
+
+
 # ---------------------------------------------------------------------------
 # FastAPI router — built only when fastapi + the workbench deps are importable.
 # ---------------------------------------------------------------------------
@@ -134,12 +141,7 @@ try:  # pragma: no cover - exercised only inside a running workbench
         ``pack_url`` is the same URL the workbench serves the pack at, ready to
         drop into ``/contributed-viewer/<pkg>/index.html?file=<pack_url>``.
         """
-        found = scan_packs(ws)
-        return {
-            "packs": found,
-            "viewer_package": VIEWER_PACKAGE,
-            "count": len(found),
-        }
+        return packs_payload(ws)
 except Exception:  # fastapi / workbench not installed — API disabled, import still works
     router = None
 
@@ -165,3 +167,26 @@ class ParsimonyViewerPlugin(_Base):
             reg.api_router(router)              # -> /api/plugins/parsimony-3d/*
         reg.static_dir("static")               # -> /plugins/parsimony-3d/*
         reg.ui("static/plugin.json")           # the 3D Cells rail page
+        # Offline snapshot: in a published (read-only) bundle there is no live backend,
+        # so the gallery's ctx.api('/packs') would 404 and the 3D viewer assets would be
+        # missing. Bake the /packs listing, stage the pack data it references, and stage
+        # the 3D viewer bundle so the gallery works offline. hasattr-guarded for back-compat
+        # with workbenches that predate reg.snapshot.
+        if hasattr(reg, "snapshot"):
+            reg.snapshot(
+                routes={"/packs": packs_payload},
+                asset_globs=[
+                    "**/viz/3d/*.pack.json",
+                    "**/viz/3d/*.meta.json",
+                    # Stage only the two coarsest LOD tiers (lod0+lod1). A full LOD set is
+                    # ~700MB+ for a dense scene (lod3 alone dominates) — far too heavy for a
+                    # static bundle / GitHub Pages. The viewer is demand-driven and fail-soft:
+                    # when it wants a finer LOD that is not staged it rejects that one load and
+                    # keeps the coarser mesh (or its sphere placeholder), so the scene renders
+                    # in coarse->medium detail offline with no errors; only deep-zoom crispness
+                    # is lost. Finer tiers remain available on the live backend.
+                    "**/viz/3d/meshes/*.lod0.obj",
+                    "**/viz/3d/meshes/*.lod1.obj",
+                ],
+                viewer_packages=[VIEWER_PACKAGE],
+            )

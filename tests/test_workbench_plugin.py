@@ -15,7 +15,12 @@ from __future__ import annotations
 
 import json
 
-from viva_parsimony.workbench_plugin import scan_packs
+from viva_parsimony.workbench_plugin import (
+    ParsimonyViewerPlugin,
+    VIEWER_PACKAGE,
+    packs_payload,
+    scan_packs,
+)
 
 
 def _write_pack(viz3d, name, counts):
@@ -84,3 +89,64 @@ def test_scan_missing_or_bad_meta_is_tolerated(tmp_path):
 
 def test_scan_empty_workspace(tmp_path):
     assert scan_packs(tmp_path) == []
+
+
+def test_packs_payload_is_pure_and_shapes_the_packs_route(tmp_path):
+    # Pure (no fastapi): the publisher calls this to bake /packs offline.
+    _write_pack(tmp_path / "studies" / "alpha" / "viz" / "3d", "scene1", {"ribosome": 2})
+    payload = packs_payload(tmp_path)
+    assert payload["count"] == 1
+    assert payload["viewer_package"] == VIEWER_PACKAGE
+    assert payload["packs"][0]["pack_url"] == "/studies/alpha/viz/3d/scene1.pack.json"
+
+
+class _FakeReg:
+    """Records what register() declares (no vivarium_workbench needed)."""
+
+    def __init__(self):
+        self.snapshot_calls = []
+
+    def api_router(self, *a, **k):
+        pass
+
+    def static_dir(self, *a, **k):
+        pass
+
+    def ui(self, *a, **k):
+        pass
+
+    def snapshot(self, **kwargs):
+        self.snapshot_calls.append(kwargs)
+
+
+def test_register_declares_offline_snapshot():
+    reg = _FakeReg()
+    ParsimonyViewerPlugin().register(reg)
+
+    assert len(reg.snapshot_calls) == 1
+    snap = reg.snapshot_calls[0]
+    # /packs is baked from the pure payload fn
+    assert snap["routes"]["/packs"] is packs_payload
+    # the pack data + the two coarsest mesh LODs are staged (lod2/lod3 omitted to keep
+    # the bundle small — the viewer falls back to the coarser mesh for deep zoom)
+    assert "**/viz/3d/*.pack.json" in snap["asset_globs"]
+    assert "**/viz/3d/meshes/*.lod0.obj" in snap["asset_globs"]
+    assert "**/viz/3d/meshes/*.lod1.obj" in snap["asset_globs"]
+    assert "**/viz/3d/meshes/**" not in snap["asset_globs"]  # no full-LOD staging
+    # the 3D viewer bundle is staged
+    assert snap["viewer_packages"] == [VIEWER_PACKAGE]
+
+
+def test_register_is_backcompat_without_snapshot_support():
+    # An older workbench whose registry has no .snapshot must not break plugin load.
+    class _OldReg:
+        def api_router(self, *a, **k):
+            pass
+
+        def static_dir(self, *a, **k):
+            pass
+
+        def ui(self, *a, **k):
+            pass
+
+    ParsimonyViewerPlugin().register(_OldReg())  # must not raise
