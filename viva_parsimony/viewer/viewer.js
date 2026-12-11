@@ -2832,17 +2832,75 @@ window.addEventListener("keydown", (e) => {
   if (selectedName) closeInfo();
 });
 
-// Sidebar collapse toggle: hide the whole side panel so the 3D view gets the
-// full window. Collapses the sidebar grid column to 0 and resizes the renderer
-// to reclaim the space.
+// Sidebar collapse + drag-resize: hide the whole side panel so the 3D view gets
+// the full window, or drag the divider at the panel/canvas boundary to give the
+// 3D view more (or less) room. Both the collapsed state and the chosen width
+// persist across reloads.
 const appEl = document.getElementById("app");
 const sidebarToggle = document.getElementById("sidebar-toggle");
+const SIDEBAR_W_KEY = "parsimony.sidebarWidth";
+const SIDEBAR_COLLAPSED_KEY = "parsimony.sidebarCollapsed";
+const SIDEBAR_MIN = 200, SIDEBAR_MAX = 620;
+
+function applySidebarWidth(px) {
+  const w = Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, px));
+  appEl.style.setProperty("--sidebar-w", w + "px");
+  return w;
+}
+
+// Restore the last-used width + collapsed state (best-effort; storage may be off).
+try {
+  const savedW = parseFloat(localStorage.getItem(SIDEBAR_W_KEY));
+  if (Number.isFinite(savedW)) applySidebarWidth(savedW);
+  if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1") {
+    appEl.classList.add("sidebar-hidden");
+    sidebarToggle.textContent = "≡ panel";
+  }
+} catch (e) { /* storage unavailable — defaults are fine */ }
+
 sidebarToggle.addEventListener("click", () => {
   const hidden = appEl.classList.toggle("sidebar-hidden");
   sidebarToggle.textContent = hidden ? "≡ panel" : "‹ panel";
+  try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, hidden ? "1" : "0"); } catch (e) { /* ignore */ }
   // The canvas grid area changes width — resize the renderer to match.
   requestAnimationFrame(resize);
 });
+
+const sidebarResizer = document.getElementById("sidebar-resizer");
+if (sidebarResizer) {
+  let dragging = false;
+  const onMove = (ev) => {
+    if (!dragging) return;
+    const clientX = ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
+    const w = applySidebarWidth(clientX - appEl.getBoundingClientRect().left);
+    try { localStorage.setItem(SIDEBAR_W_KEY, String(w)); } catch (e) { /* ignore */ }
+    requestAnimationFrame(resize);
+    ev.preventDefault();
+  };
+  const onUp = () => {
+    dragging = false;
+    sidebarResizer.classList.remove("dragging");
+    document.body.style.userSelect = "";
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    requestAnimationFrame(resize);
+  };
+  sidebarResizer.addEventListener("pointerdown", (ev) => {
+    if (appEl.classList.contains("sidebar-hidden")) return;  // nothing to drag when collapsed
+    dragging = true;
+    sidebarResizer.classList.add("dragging");
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    ev.preventDefault();
+  });
+  // Double-click the divider → reset to the default width.
+  sidebarResizer.addEventListener("dblclick", () => {
+    appEl.style.removeProperty("--sidebar-w");
+    try { localStorage.removeItem(SIDEBAR_W_KEY); } catch (e) { /* ignore */ }
+    requestAnimationFrame(resize);
+  });
+}
 
 toggleBbox.addEventListener("change", () => {
   if (bboxLines) bboxLines.visible = toggleBbox.checked;
