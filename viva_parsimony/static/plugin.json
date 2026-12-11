@@ -12,7 +12,7 @@
       "icon": "cell",
       "group": "Parsimony",
       "side": "left",
-      "mode": "page",
+      "mode": "dock",
       "entry": "Parsimony3DPanel"
     }
   ]
