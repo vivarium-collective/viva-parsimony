@@ -5,7 +5,7 @@
  * selected scene is roomy — never boxed to a fixed small embed. Dark palette to
  * match the workbench shell. Scoped under .p3d-host so nothing leaks. */
 
-.p3d-host { position: absolute; inset: 0; display: flex; color: #c7cdd6; }
+.p3d-host { position: relative; width: 100%; height: 100%; display: flex; color: #c7cdd6; }
 .p3d-host .p3d-loading,
 .p3d-host .p3d-empty {
   margin: auto; max-width: 42rem; padding: 2rem; text-align: center; color: #8b93a1;
