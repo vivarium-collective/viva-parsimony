@@ -32,7 +32,7 @@
     }
     #app {
       display: grid;
-      grid-template-columns: 300px 1fr;
+      grid-template-columns: var(--sidebar-w, 300px) 1fr;
       grid-template-rows: auto 1fr auto;
       grid-template-areas: "header header" "sidebar canvas" "footer footer";
       height: 100vh;
@@ -75,6 +75,18 @@
     #drop-overlay { display: none; }
     #app.sidebar-hidden { grid-template-columns: 0 1fr; }
     #app.sidebar-hidden #sidebar { display: none; }
+    /* Drag divider at the panel/canvas boundary — resize the side panel so the
+       3D view can take more (or less) of the window. Double-click resets. */
+    #sidebar-resizer {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 9px;
+      transform: translateX(-4px); cursor: col-resize; z-index: 16; touch-action: none;
+    }
+    #sidebar-resizer::before {
+      content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px;
+      background: transparent; transition: background 0.12s;
+    }
+    #sidebar-resizer:hover::before, #sidebar-resizer.dragging::before { background: var(--accent); }
+    #app.sidebar-hidden #sidebar-resizer { display: none; }
     #about-panel {
       position: absolute; top: 14px; right: 14px; z-index: 30; width: 340px; max-width: calc(100% - 28px);
       background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
@@ -255,6 +267,7 @@
     </header>
 
     <div id="canvas-wrap">
+      <div id="sidebar-resizer" title="drag to resize the panel · double-click to reset"></div>
       <div id="drop-overlay"></div>
       <button id="sidebar-toggle" title="collapse / expand the side panel">‹ panel</button>
       <div id="about-panel" hidden>
